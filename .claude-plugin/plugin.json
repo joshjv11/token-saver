@@ -1,0 +1,19 @@
+{
+  "name": "token-saver",
+  "version": "1.0.0",
+  "description": "Short replies at a length you pick (300, 600 or 1200 characters), and a heads-up when a task fits a cheaper or stronger Claude model or effort level.",
+  "author": {
+    "name": "joshjv11",
+    "url": "https://github.com/joshjv11"
+  },
+  "homepage": "https://github.com/joshjv11/token-saver",
+  "repository": "https://github.com/joshjv11/token-saver",
+  "license": "MIT",
+  "keywords": [
+    "tokens",
+    "cost",
+    "concise",
+    "model",
+    "effort"
+  ]
+}
