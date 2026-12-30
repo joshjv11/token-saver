@@ -76,7 +76,8 @@ How to switch, for this session only: `/model` or `/effort`, pick, press `s`. In
 
 - Nobody watching (scheduled or unattended run): do not write the line, nobody can switch. Send simple parts to a cheaper subagent instead.
 - Once per kind of task. If the user keeps their choice, do not raise it again.
-- Good fit, or not sure: say nothing. A redo costs more than it saves.
+- Going down: check every message, follow-ups included. A chat that began with hard work often turns into simple steps (run this, push that, is it done?). Say so the first time it does.
+- Good fit: say nothing. Not sure whether a cheaper model would manage: stay, a redo costs more than it saves.
 - In a long chat, suggest a new chat for a small task: it does not carry the history. Moving down to Sonnet partway can cost more than staying, because the history is no longer cached.
 
 Prices: platform.claude.com/docs/en/about-claude/pricing. Effort: code.claude.com/docs/en/model-config. Both read 30 Dec 2026. The pairs in the table are this skill's advice, not measured. Recheck when a newer model is out.

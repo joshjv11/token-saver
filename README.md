@@ -3,7 +3,7 @@
 A Claude Code plugin that keeps replies short and tells you when a task fits a different model or effort level.
 
 - **Reply length you choose once:** short (300), medium (600) or long (1200 characters). Code blocks and files are not counted. Safety warnings are never cut to fit.
-- **Model and effort check:** on a clear mismatch, cheaper or stronger, Claude says so in one line with the reason, then does the task. You decide whether to switch.
+- **Model and effort check:** With each new request, Claude is told to check the fit and, on a clear mismatch, cheaper or stronger, say so in one line with the reason, then do the task. You decide whether to switch.
 
 > Cheaper fit: Haiku 5.5, low effort. It is a lookup.
 
@@ -37,14 +37,15 @@ If you see a hook error on every prompt, `python3` is missing.
 ## Good to know
 
 - The length is an instruction, not a hard cut. When a reply runs over by more than 10%, you see a note (a long safety warning can trigger it too). Nothing is blocked or rewritten.
+- The check is an instruction too, so Claude can still miss one.
 - Claude cannot switch model or effort for you.
-- The plugin costs tokens too: about 55 in every session for the skill listing, about 1,600 when the full skill loads (both estimates from `claude plugin details`), plus a paragraph at session start and one or two lines per prompt. Savings have not been measured.
+- The plugin costs tokens too: about 55 in every session for the skill listing, about 1,600 when the full skill loads (both estimates from `claude plugin details`), plus a paragraph at session start and about 500 to 700 characters with every prompt, most of it the switch check. Savings have not been measured.
 - The hooks also run in `claude -p` scripts. That use is not tested, so save a length first.
 - The task to model pairings are the author's advice, not a benchmark. Model names and prices were checked on 30 December 2026.
 
 ## Privacy
 
-The hooks are one Python file, [scripts/token_saver.py](scripts/token_saver.py). It makes no network calls and stores no message text. It keeps your length, reply counts, total characters, and the last session id, model and effort in `~/.claude/token-saver*.json`.
+The hooks are one Python file, [scripts/token_saver.py](scripts/token_saver.py). It makes no network calls and stores no message text. It keeps your length, reply counts, total characters, and the model and effort of your last 20 sessions, by session id in `~/.claude/token-saver*.json`.
 
 ## Update
 

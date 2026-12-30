@@ -18,7 +18,13 @@ MODELS = ("Before any task, coding included, judge the model and effort it needs
           "Sonnet 5.6 medium: everyday coding and writing. Sonnet 5.6 or Opus 5.6 high: bugs with edge cases. "
           "Opus 5.6 high or xhigh: architecture, security, billing, migrations. "
           "Medium effort suits most work. On a clear mismatch, cheaper or stronger, say model, effort and why in one line, "
-          "once per kind of task, then do the task. Good fit, unsure or unattended: say nothing.")
+          "once per kind of task, then do the task. Good fit or unattended: say nothing.")
+DOWN = ("For a lookup, status check, rename, summary, simple question, routine command or small edit, open with "
+        "'Cheaper fit: model, effort, why' (long chat: lower effort or a new chat, as switching model loses the cache). ")
+UP = "For a hard bug, architecture, security, billing or a migration, open with 'Stronger fit: model, effort, why'. "
+QUIET = "Not if already said for this kind of task, the user chose to stay, you are unsure, or nobody is reading."
+# Written by the skeptic skill on a machine that runs with nobody watching.
+UNATTENDED = os.path.expanduser("~/.claude/skeptic/unattended")
 SCRIPT = os.path.abspath(__file__)
 STATS = os.path.splitext(CONFIG)[0] + "-stats.json"
 LAST = os.path.splitext(CONFIG)[0] + "-last.json"
@@ -66,25 +72,51 @@ def status(length):
             "Then give the one habit from the skill that fits this conversation best.")
 
 
+def records():
+    try:
+        with open(LAST) as f:
+            saved = json.load(f)["sessions"]
+        return saved if isinstance(saved, dict) else {}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+
 def remember(data):
-    """Note what this session ran on, since the prompt hook is not told."""
+    """Note what each session runs on, since the prompt hook is not told."""
+    session = data.get("session_id")
     effort = data.get("effort")
     level = effort.get("level") if isinstance(effort, dict) else None
-    if data.get("session_id") and (data.get("model") or level):
-        with open(LAST, "w") as f:
-            json.dump({"session": data["session_id"], "model": data.get("model"), "effort": level}, f)
+    model = data.get("model")
+    if not session or not (model or level):
+        return
+    saved = records()
+    old = saved.pop(session, None)
+    old = old if isinstance(old, dict) else {}
+    # Older versions send no model on Stop, so keep the one already known.
+    saved[session] = {"model": model or old.get("model"), "effort": level or old.get("effort")}
+    with open(LAST, "w") as f:
+        json.dump({"sessions": dict(list(saved.items())[-20:])}, f)
+
+
+def check(model):
+    """The switch reminder that fits the model in use."""
+    name = model if isinstance(model, str) else ""
+    if "haiku" in name:
+        return UP + QUIET
+    return DOWN + UP + QUIET
 
 
 def running(data):
-    try:
-        with open(LAST) as f:
-            last = json.load(f)
-        if not data.get("session_id") or last["session"] != data["session_id"]:
-            return ""
-        parts = [last["model"] or "", f"{last['effort']} effort" if last["effort"] else ""]
-        return f" Last turn ended on {', '.join(p for p in parts if p)}; the user may have switched since."
-    except (OSError, ValueError, KeyError, TypeError):
-        return ""
+    """What this session last ran on, then the check. Silent check when nobody can switch."""
+    last = records().get(data.get("session_id"))
+    last = last if isinstance(last, dict) else {}
+    model = last.get("model") if isinstance(last.get("model"), str) else None
+    parts = [p for p in (model, f"{last['effort']} effort" if last.get("effort") else None) if p]
+    note = f" This session last ran on {', '.join(parts)}; the user may have switched since." if parts else ""
+    # A prompt that starts with a tag is an automated event, not a person.
+    if os.path.exists(UNATTENDED) or str(data.get("prompt") or "").lstrip().startswith("<"):
+        return note
+    return f"{note} Check before starting. {check(model)}"
 
 
 def rule(length):
@@ -116,6 +148,7 @@ def main():
     session = data.get("session_id")
 
     if mode == "session":
+        remember(data)
         model = data.get("model")
         advice = MODELS + (f" You are running on {model}." if isinstance(model, str) else "")
         change = f'When the user picks or changes a reply length, in any words or through a question, save it with python3 "{SCRIPT}" set short|medium|long.'
