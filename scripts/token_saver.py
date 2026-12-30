@@ -31,7 +31,7 @@ def load():
         with open(CONFIG) as f:
             value = json.load(f).get("length")
         return value if value in LIMITS else None
-    except (OSError, ValueError, AttributeError):
+    except (OSError, ValueError, TypeError, AttributeError):
         return None
 
 
@@ -42,11 +42,13 @@ def save(length):
 
 
 def stats():
-    empty = {"replies": 0, "over": 0, "characters": 0, "bonus": None}
+    empty = {"replies": 0, "over": 0, "characters": 0, "bonus": None, "bonus_session": None}
     try:
         with open(STATS) as f:
             saved = json.load(f)
-        return {key: saved[key] if isinstance(saved.get(key), int) else value for key, value in empty.items()}
+        numbers = {key: saved[key] if isinstance(saved.get(key), int) else value for key, value in empty.items()}
+        numbers["bonus_session"] = saved.get("bonus_session")
+        return numbers
     except (OSError, ValueError, TypeError, AttributeError):
         return empty
 
@@ -111,6 +113,7 @@ def main():
 
     data = json.load(sys.stdin)
     length = load()
+    session = data.get("session_id")
 
     if mode == "session":
         model = data.get("model")
@@ -127,14 +130,15 @@ def main():
         prompt = data.get("prompt") or ""
         match = CHANGE.match(prompt) or (None if length else FIRST.match(prompt))
         numbers = stats()
-        if numbers["bonus"]:
+        if numbers["bonus"] and numbers["bonus_session"] == session:
             numbers["bonus"] = None
             keep(numbers)
-        if length and STATUS.match(prompt):
-            context("UserPromptSubmit", status(length))
+        if STATUS.match(prompt):
+            context("UserPromptSubmit", status(length) if length else
+                    "token-saver status: no reply length is saved yet. Ask for one: short (300), medium (600) or long (1200)?")
         elif length and MORE.match(prompt):
             bigger = {"short": "medium", "medium": "long", "long": "long"}[length]
-            numbers["bonus"] = LIMITS[bigger]
+            numbers.update(bonus=LIMITS[bigger], bonus_session=session)
             keep(numbers)
             context("UserPromptSubmit", f"token-saver: for this answer only, up to {numbers['bonus']} characters. Add detail, do not repeat.")
         elif match:
@@ -149,11 +153,14 @@ def main():
             return
         count = prose_length(data.get("last_assistant_message") or "")
         numbers = stats()
-        limit = numbers["bonus"] or LIMITS[length]
+        mine = numbers["bonus"] and numbers["bonus_session"] == session
+        limit = numbers["bonus"] if mine else LIMITS[length]
         # 10% grace: a note about a few characters is not worth reading.
         over = count > limit * 1.1
         numbers.update(replies=numbers["replies"] + 1, over=numbers["over"] + over,
-                       characters=numbers["characters"] + count, bonus=None)
+                       characters=numbers["characters"] + count)
+        if mine:
+            numbers["bonus"] = None
         keep(numbers)
         if over:
             print(json.dumps({"systemMessage": f"token-saver: reply was {count} characters, the limit was {limit}."}))

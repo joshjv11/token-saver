@@ -2,7 +2,7 @@
 
 A Claude Code plugin that keeps replies short and tells you when a task fits a different model or effort level.
 
-- **Reply length you choose once:** short (300), medium (600) or long (1200 characters). Code blocks, files and safety warnings are not counted.
+- **Reply length you choose once:** short (300), medium (600) or long (1200 characters). Code blocks and files are not counted. Safety warnings are never cut to fit.
 - **Model and effort check:** on a clear mismatch, cheaper or stronger, Claude says so in one line with the reason, then does the task. You decide whether to switch.
 
 > Cheaper fit: Haiku 5.5, low effort. It is a lookup.
@@ -15,14 +15,16 @@ You need Claude Code, `python3`, and macOS or Linux (not tested on Windows). In 
 /plugin install joshjv11/token-saver
 ```
 
-If your version does not accept that, use the two-step form:
+That needs Claude Code 2.1.337 or later. On older versions, use the two-step form:
 
 ```text
 /plugin marketplace add joshjv11/token-saver
 /plugin install token-saver@joshjv11
 ```
 
-Start a new session. Claude asks for your length once and saves it.
+Start a new session. Claude asks for your length and saves it. If it asks to run a `python3 ... set` command, allow it: that is the save. Or type `length short` yourself.
+
+If you see a hook error on every prompt, `python3` is missing.
 
 ## Use
 
@@ -34,26 +36,40 @@ Start a new session. Claude asks for your length once and saves it.
 
 ## Good to know
 
-- The length is an instruction, not a hard cut. When a reply runs over, you see a note. Nothing is blocked or rewritten.
+- The length is an instruction, not a hard cut. When a reply runs over by more than 10%, you see a note (a long safety warning can trigger it too). Nothing is blocked or rewritten.
 - Claude cannot switch model or effort for you.
-- The plugin adds a short instruction at session start and one or two lines to each prompt, so it uses some tokens itself. Savings have not been measured.
+- The plugin costs tokens too: about 55 in every session for the skill listing, about 1,600 when the full skill loads (both estimates from `claude plugin details`), plus a paragraph at session start and one or two lines per prompt. Savings have not been measured.
+- The hooks also run in `claude -p` scripts. That use is not tested, so save a length first.
 - The task to model pairings are the author's advice, not a benchmark. Model names and prices were checked on 30 December 2026.
 
 ## Privacy
 
-The hooks are one Python file, [scripts/token_saver.py](scripts/token_saver.py). It makes no network calls and stores no message text. It keeps your length, reply counts, and the last session id, model and effort in `~/.claude/token-saver*.json`.
+The hooks are one Python file, [scripts/token_saver.py](scripts/token_saver.py). It makes no network calls and stores no message text. It keeps your length, reply counts, total characters, and the last session id, model and effort in `~/.claude/token-saver*.json`.
+
+## Update
+
+```text
+/plugin marketplace update joshjv11
+```
+
+Then, in your shell:
+
+```bash
+claude plugin update token-saver@joshjv11
+```
 
 ## Remove
 
 ```text
 /plugin uninstall token-saver@joshjv11
+/plugin marketplace remove joshjv11
 ```
 
 Then delete `~/.claude/token-saver*.json` if you want the saved settings gone.
 
 ## Claude chat (claude.ai)
 
-Plugins with hooks do not run in chat. Paste this into Settings, under your personal instructions:
+The install above is for Claude Code. For chat, paste this into Settings, Your Claude, Instructions:
 
 ```text
 MODEL AND EFFORT CHECK
