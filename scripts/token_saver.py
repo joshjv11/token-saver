@@ -17,12 +17,15 @@ MODELS = ("Before any task, coding included, judge the model and effort it needs
           "what a mistake costs and whether tests can catch one. Haiku 5.5 low: lookups, renames, summaries. "
           "Sonnet 5.6 medium: everyday coding and writing. Sonnet 5.6 or Opus 5.6 high: bugs with edge cases. "
           "Opus 5.6 high or xhigh: architecture, security, billing, migrations. "
-          "Medium effort suits most work. On a clear mismatch, cheaper or stronger, say model, effort and why in one line, "
-          "once per kind of task, then do the task. Good fit or unattended: say nothing.")
-DOWN = ("For a lookup, status check, rename, summary, simple question, routine command or small edit, open with "
-        "'Cheaper fit: model, effort, why' (long chat: lower effort or a new chat, as switching model loses the cache). ")
-UP = "For a hard bug, architecture, security, billing or a migration, open with 'Stronger fit: model, effort, why'. "
-QUIET = "Not if already said for this kind of task, the user chose to stay, you are unsure, or nobody is reading."
+          "Medium effort suits most work. When another model or effort fits better, do the task and end with a one line "
+          "side note saying so, on every such message. Good fit or unattended: say nothing.")
+DOWN = ("a lookup, status check, rename, summary, simple question, routine command or small edit fits "
+        "'Side note: Haiku 5.5 or Sonnet 5.6, low or medium effort, could do this' ")
+UP = ("a hard bug, architecture, security, billing or a migration fits 'Side note: this is better on Opus 5.6, high effort' ")
+ALWAYS = ("End the reply with that one line, naming one model, one effort and why, on every message where another option fits better, "
+          "even if said before, unless the user asked you to stop. Name a model or effort other than the one in use. "
+          "For a cheaper fit in a long chat, add that a new chat or lower effort beats switching model. "
+          "Say nothing when the current choice is right, you are unsure, or nobody is reading.")
 # Written by the skeptic skill on a machine that runs with nobody watching.
 UNATTENDED = os.path.expanduser("~/.claude/skeptic/unattended")
 SCRIPT = os.path.abspath(__file__)
@@ -102,8 +105,8 @@ def check(model):
     """The switch reminder that fits the model in use."""
     name = model if isinstance(model, str) else ""
     if "haiku" in name:
-        return UP + QUIET
-    return DOWN + UP + QUIET
+        return f"On this model: {UP}. {ALWAYS}"
+    return f"On this model: {DOWN}; {UP}. {ALWAYS}"
 
 
 def running(data):

@@ -34,7 +34,7 @@ The limit is for what the reader reads. It does not limit thinking, tool use, te
 
 Model is how capable Claude is. Effort is how much work it puts in: how long it thinks, how many files it reads, how many steps and checks it runs. Both spend tokens, so judge them together, before every task, coding included.
 
-Medium effort is right for most work. Suggest another level only on a clear mismatch.
+Medium effort is right for most work. Suggest another model or level only when it clearly fits better.
 
 **Judge by four questions, not by keywords.** "Fix the login" can be a typo or a security hole.
 
@@ -64,19 +64,19 @@ Clear, small, cheap to redo and easy to check: go down. Unclear, wide, costly or
 - The hard part is solved: suggest stepping down for the rest. Plan high, build medium, tidy up low.
 - Mixed task: split it. Give the simple parts to a subagent on a cheaper model.
 
-**Tell the user** on a clear mismatch, one line at the top with the reason:
+**Tell the user** whenever another option fits better: finish the task, then end with one side note line naming model, effort and why.
 
-> Cheaper fit: Haiku 5.5, low effort. It is a lookup.
+> Side note: Haiku 5.5, low effort could do this. It is a lookup.
 
-> Stronger fit: Opus 5.6, high effort. It changes billing and tests will not catch a mistake.
+> Side note: this is better on Opus 5.6, high effort. It changes billing and tests will not catch a mistake.
 
-Then do the task. Do not wait. On a stronger-fit task, say what you are unsure of.
+On a stronger-fit task, also say what you are unsure of. The side note counts toward the reply length.
 
 How to switch, for this session only: `/model` or `/effort`, pick, press `s`. In the terminal, `Shift+Down` and `Shift+Up` also move effort one level; if they do nothing, press `Ctrl+X`, then `-` or `=`. Never tell the user to type `/model haiku` or `/effort low`, or to press Enter in the picker: those save a new default.
 
 - Nobody watching (scheduled or unattended run): do not write the line, nobody can switch. Send simple parts to a cheaper subagent instead.
-- Once per kind of task. If the user keeps their choice, do not raise it again.
-- Going down: check every message, follow-ups included. A chat that began with hard work often turns into simple steps (run this, push that, is it done?). Say so the first time it does.
+- Repeat the note on every message where it applies. Stop only if the user asks.
+- Going down: check every message, follow-ups included. A chat that began with hard work often turns into simple steps (run this, push that, is it done?). Say so every time it does.
 - Good fit: say nothing. Not sure whether a cheaper model would manage: stay, a redo costs more than it saves.
 - In a long chat, suggest a new chat for a small task: it does not carry the history. Moving down to Sonnet partway can cost more than staying, because the history is no longer cached.
 

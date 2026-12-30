@@ -3,9 +3,9 @@
 A Claude Code plugin that keeps replies short and tells you when a task fits a different model or effort level.
 
 - **Reply length you choose once:** short (300), medium (600) or long (1200 characters). Code blocks and files are not counted. Safety warnings are never cut to fit.
-- **Model and effort check:** With each new request, Claude is told to check the fit and, on a clear mismatch, cheaper or stronger, say so in one line with the reason, then do the task. You decide whether to switch.
+- **Model and effort check:** With each new request, Claude is told to check the fit and, when another one fits better, cheaper or stronger, do the task and end with a one line side note naming model, effort and why, every time it applies. You decide whether to switch.
 
-> Cheaper fit: Haiku 5.5, low effort. It is a lookup.
+> Side note: Haiku 5.5, low effort could do this. It is a lookup.
 
 ## Install
 
@@ -39,7 +39,7 @@ If you see a hook error on every prompt, `python3` is missing.
 - The length is an instruction, not a hard cut. When a reply runs over by more than 10%, you see a note (a long safety warning can trigger it too). Nothing is blocked or rewritten.
 - The check is an instruction too, so Claude can still miss one.
 - Claude cannot switch model or effort for you.
-- The plugin costs tokens too: about 55 in every session for the skill listing, about 1,600 when the full skill loads (both estimates from `claude plugin details`), plus a paragraph at session start and about 500 to 700 characters with every prompt, most of it the switch check. Savings have not been measured.
+- The plugin costs tokens too: about 55 in every session for the skill listing, about 1,600 when the full skill loads (both estimates from `claude plugin details`), plus a paragraph at session start and about 800 to 1,000 characters with every prompt, most of it the switch check. Savings have not been measured.
 - The hooks also run in `claude -p` scripts. That use is not tested, so save a length first.
 - The task to model pairings are the author's advice, not a benchmark. Model names and prices were checked on 30 December 2026.
 
@@ -78,7 +78,7 @@ MODEL AND EFFORT CHECK
 - Haiku, low effort: simple questions, summaries, rewording.
 - Sonnet, medium effort: writing, everyday analysis and code.
 - Opus, high effort: hard problems, money or legal decisions, long analysis.
-- On a clear mismatch, cheaper or stronger, say model, effort and why in one line, then do the task. Once per kind of task. If the fit is good or you are not sure, say nothing.
+- When another model or effort fits better, do the task and end with a one line side note naming model, effort and why, every time. If the fit is good or you are not sure, say nothing.
 - Medium effort suits most work. If you skipped something or stopped early, suggest more effort. If you had everything, tried and were still wrong, suggest a stronger model. When the hard part is done, suggest stepping down.
 
 SPEND FEW TOKENS
