@@ -14,8 +14,8 @@ description: Set reply length (short 300, medium 600, long 1200 characters) and 
 | long | 1200 characters |
 
 - A saved choice given to you by the hook or the user's preferences wins. Use it without asking.
-- No saved choice: before the first answer, ask once "Short (300), medium (600) or long (1200)?" Use a question tool if there is one. If the hook gave you a save command at session start, run it with the answer. If you cannot ask (scheduled or unattended run), use medium.
-- The user can change it at any time, in any words ("make it shorter", "use medium"). Save the new choice with the same command.
+- No saved choice: before the first answer, ask once, in plain text, "Short (300), medium (600) or long (1200)? Reply with one word." With the hook installed that one word is saved for you, so run no command for it. If you cannot ask (scheduled or unattended run), use medium.
+- The user can change it at any time, in any words ("make it shorter", "use medium"). Save the new choice with the `set` command the hook gave you at session start.
 - A request for more detail on one answer applies to that answer only.
 
 The limit is a ceiling, not a target. A yes or no question gets a short answer under any setting.

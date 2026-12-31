@@ -20,14 +20,15 @@ MODELS = ("Before any task, coding included, judge the model and effort it needs
           "Medium effort suits most work. When another model or effort fits better, do the task and end with a one line "
           "side note saying so, on every such message. Good fit or unattended: say nothing.")
 DOWN = ("a lookup, status check, rename, summary, simple question, routine command or small edit fits "
-        "'Side note: Haiku 5.5 or Sonnet 5.6, low or medium effort, could do this' ")
-UP = ("a hard bug, architecture, security, billing or a migration fits 'Side note: this is better on Opus 5.6, high effort' ")
+        "'Side note: Haiku 5.5 or Sonnet 5.6, low or medium effort, could do this'")
+HARD = "a hard bug, architecture, security, billing or a migration fits "
+UP = HARD + "'Side note: this is better on Opus 5.6, high effort'"
+UP_OPUS = HARD + "'Side note: this is better at high effort'"
 ALWAYS = ("End the reply with that one line, naming one model, one effort and why, on every message where another option fits better, "
           "even if said before, unless the user asked you to stop. Name a model or effort other than the one in use. "
-          "For a cheaper fit in a long chat, add that a new chat or lower effort beats switching model. "
           "Say nothing when the current choice is right, you are unsure, or nobody is reading.")
-# Written by the skeptic skill on a machine that runs with nobody watching.
-UNATTENDED = os.path.expanduser("~/.claude/skeptic/unattended")
+LONG_CHAT = " For a cheaper fit in a long chat, add that a new chat or lower effort beats switching model."
+# Set TOKEN_SAVER_UNATTENDED=1 where nobody is watching.
 SCRIPT = os.path.abspath(__file__)
 STATS = os.path.splitext(CONFIG)[0] + "-stats.json"
 LAST = os.path.splitext(CONFIG)[0] + "-last.json"
@@ -57,9 +58,11 @@ def stats():
             saved = json.load(f)
         numbers = {key: saved[key] if isinstance(saved.get(key), int) else value for key, value in empty.items()}
         numbers["bonus_session"] = saved.get("bonus_session")
+        streaks = saved.get("streaks")
+        numbers["streaks"] = streaks if isinstance(streaks, dict) else {}
         return numbers
     except (OSError, ValueError, TypeError, AttributeError):
-        return empty
+        return dict(empty, streaks={})
 
 
 def keep(numbers):
@@ -106,7 +109,9 @@ def check(model):
     name = model if isinstance(model, str) else ""
     if "haiku" in name:
         return f"On this model: {UP}. {ALWAYS}"
-    return f"On this model: {DOWN}; {UP}. {ALWAYS}"
+    if "fable" in name:
+        return f"On this model: {DOWN}. {ALWAYS}{LONG_CHAT}"
+    return f"On this model: {DOWN}; {UP_OPUS if 'opus' in name else UP}. {ALWAYS}{LONG_CHAT}"
 
 
 def running(data):
@@ -117,9 +122,18 @@ def running(data):
     parts = [p for p in (model, f"{last['effort']} effort" if last.get("effort") else None) if p]
     note = f" This session last ran on {', '.join(parts)}; the user may have switched since." if parts else ""
     # A prompt that starts with a tag is an automated event, not a person.
-    if os.path.exists(UNATTENDED) or str(data.get("prompt") or "").lstrip().startswith("<"):
+    if os.environ.get("TOKEN_SAVER_UNATTENDED") == "1" or str(data.get("prompt") or "").lstrip().startswith("<"):
         return note
     return f"{note} Check before starting. {check(model)}"
+
+
+def nudge(numbers, session):
+    """Feedback from the Stop hook: firmer wording after two replies in a row ran over."""
+    streak = numbers["streaks"].get(str(session))
+    if not isinstance(streak, int) or streak < 2:
+        return ""
+    return (f" The last {streak} replies in this session ran over the limit: "
+            "put the answer in the first line and cut the rest.")
 
 
 def rule(length):
@@ -154,13 +168,14 @@ def main():
         remember(data)
         model = data.get("model")
         advice = MODELS + (f" You are running on {model}." if isinstance(model, str) else "")
-        change = f'When the user picks or changes a reply length, in any words or through a question, save it with python3 "{SCRIPT}" set short|medium|long.'
+        change = f'When the user changes a saved length, or picks one in more than one word, save it with python3 "{SCRIPT}" set short|medium|long.'
         if length:
             context("SessionStart", f"{rule(length)} {change} {advice} Follow the token-saver skill.")
         else:
             context("SessionStart", (
-                "token-saver: no reply length is saved. Before your first answer, ask the user once: "
-                "Short (300), medium (600) or long (1200 characters)? If nobody can answer, use medium "
+                "token-saver: no reply length is saved. Before your first answer, ask the user once, in plain text: "
+                "Short (300), medium (600) or long (1200 characters)? Reply with one word. That one word reply "
+                "is saved for you, so run no command for it. If nobody can answer, use medium "
                 f"and save nothing. {change} {advice} Follow the token-saver skill."))
     elif mode == "prompt":
         prompt = data.get("prompt") or ""
@@ -182,7 +197,7 @@ def main():
             save(length)
             context("UserPromptSubmit", rule(length) + " Saved. Confirm in one line.")
         elif length:
-            context("UserPromptSubmit", rule(length) + running(data))
+            context("UserPromptSubmit", rule(length) + nudge(numbers, session) + running(data))
     elif mode == "stop":
         remember(data)
         if not length or data.get("stop_hook_active"):
@@ -193,8 +208,13 @@ def main():
         limit = numbers["bonus"] if mine else LIMITS[length]
         # 10% grace: a note about a few characters is not worth reading.
         over = count > limit * 1.1
+        streaks = numbers["streaks"]
+        streak = streaks.pop(str(session), 0)
+        streak = streak if isinstance(streak, int) else 0
+        streaks[str(session)] = streak + 1 if over else 0
         numbers.update(replies=numbers["replies"] + 1, over=numbers["over"] + over,
-                       characters=numbers["characters"] + count)
+                       characters=numbers["characters"] + count,
+                       streaks=dict(list(streaks.items())[-20:]))
         if mine:
             numbers["bonus"] = None
         keep(numbers)

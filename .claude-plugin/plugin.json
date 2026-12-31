@@ -1,6 +1,6 @@
 {
   "name": "token-saver",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Short replies at a length you pick (300, 600 or 1200 characters), and a heads-up when a task fits a cheaper or stronger Claude model or effort level.",
   "author": {
     "name": "joshjv11",
