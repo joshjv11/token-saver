@@ -71,7 +71,7 @@ One Python file, three hooks, no dependencies.
 python3 -m unittest discover -s tests
 ```
 
-16 tests, standard library only. The workflow in [.github/workflows/test.yml](.github/workflows/test.yml) runs them on macOS and Linux with Python 3.9 and 3.13 on every push.
+16 tests, standard library only. The workflow in [.github/workflows/test.yml](.github/workflows/test.yml) runs them on macOS and Linux with Python 3.10 and 3.13 on every push.
 
 ## Good to know
 
